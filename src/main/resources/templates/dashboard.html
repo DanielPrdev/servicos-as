@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <script th:src="@{/scripts.js}" defer></script>
+</head>
+<body class="dashboard">
+
+    <div class="topo">
+
+        <div class="filtros">
+            <a th:href="@{/dashboard(periodo='todos')}" class="btn-filtro" th:classappend="${periodo == 'todos'} ? ' ativo'">
+                <img src="/globo.svg" th:src="@{/globo.svg}" alt="" class="btn-icon" aria-hidden="true">
+                Todos
+            </a>
+
+            <a th:href="@{/dashboard(periodo='hoje')}" class="btn-filtro" th:classappend="${periodo == 'hoje'} ? ' ativo'">
+                <img src="/relogio-cinco.svg" th:src="@{/relogio-cinco.svg}" alt="" class="btn-icon" aria-hidden="true">
+                Hoje
+            </a>
+
+            <a th:href="@{/dashboard(periodo='semana')}" class="btn-filtro" th:classappend="${periodo == 'semana'} ? ' ativo'">
+                <img src="/semana-do-calendario.svg" th:src="@{/semana-do-calendario.svg}" alt="" class="btn-icon" aria-hidden="true">
+                Semana
+            </a>
+
+            <a th:href="@{/dashboard(periodo='mes')}" class="btn-filtro" th:classappend="${periodo == 'mes'} ? ' ativo'">
+                <img src="/mes.svg" th:src="@{/mes.svg}" alt="" class="btn-icon" aria-hidden="true">
+                Mês
+            </a>
+        </div>
+
+        <div class="topo-actions">
+            <span class="usuario-logado" th:text="${usuario.nome}"></span>
+            <button type="button" class="btn-download" data-action="abrirExportar">
+                <img src="/seta-quadrada-para-baixo.svg" th:src="@{/seta-quadrada-para-baixo.svg}" alt="" class="btn-icon" aria-hidden="true">
+                Baixar Cronograma
+            </button>
+            <a class="btn-sair" th:href="@{/logout}">Sair</a>
+        </div>
+
+    </div>
+
+    <p class="message success" th:if="${sucesso}" th:text="${sucesso}"></p>
+
+    <div class="container">
+
+        <div class="dashboard-card" data-action="abrirModal">
+
+            <div class="plus">
+                +
+            </div>
+
+            <h2>Nova Atividade</h2>
+
+            <p>Adicionar trabalho ou atividade</p>
+
+        </div>
+
+        <div class="empty-card" th:if="${#lists.isEmpty(atividades)}">
+            <h3>Nenhuma atividade</h3>
+            <p>Use o botão de nova atividade para cadastrar o primeiro serviço.</p>
+        </div>
+
+        <div class="atividade-card" th:each="atividade : ${atividades}" th:classappend="${atividade.data.isBefore(hoje)} ? 'vencida'" 
+             data-action="abrirDetalhes"
+             th:data-cliente="${atividade.cliente}"
+             th:data-endereco="${atividade.endereco}"
+             th:data-descricao="${atividade.descricao != null ? atividade.descricao : ''}"
+             th:data-data="${#temporals.format(atividade.data, 'dd/MM/yyyy')}"
+             th:data-hora="${#temporals.format(atividade.hora, 'HH:mm')}"
+             th:data-valor="${#numbers.formatDecimal(atividade.valor, 1, 'POINT', 2, 'COMMA')}"
+             th:data-id="${atividade.id}"
+             th:data-periodo="${periodo}">
+            <h3 th:text="${atividade.cliente}"></h3>
+
+            <p><strong>Endereço:</strong> <span th:text="${atividade.endereco}"></span></p>
+
+            <p th:if="${atividade.descricao != null && !atividade.descricao.isBlank()}">
+                <strong>Descrição:</strong> <span th:text="${atividade.descricao}"></span>
+            </p>
+
+            <p><strong>Data:</strong> <span th:text="${#temporals.format(atividade.data, 'dd/MM/yyyy')}"></span></p>
+
+            <p><strong>Hora:</strong> <span th:text="${#temporals.format(atividade.hora, 'HH:mm')}"></span></p>
+
+            <div class="valor" th:text="${'R$ ' + #numbers.formatDecimal(atividade.valor, 1, 'POINT', 2, 'COMMA')}"></div>
+        </div>
+
+    </div>
+
+    <div class="modal" id="modal">
+
+        <div class="modal-card">
+
+            <h2>Novo Serviço</h2>
+
+            <form th:action="@{/atividades}" method="post">
+
+                <div class="form-group">
+                    <input type="text" name="cliente" placeholder="Nome do cliente" required>
+                </div>
+
+                <div class="form-group">
+                    <input type="text" name="endereco" placeholder="Endereço" required>
+                </div>
+
+                <div class="form-group">
+                    <input type="text" name="valor" placeholder="Valor R$" required>
+                </div>
+
+                <div class="form-group">
+                    <textarea name="descricao" placeholder="Descrição do serviço"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <input type="date" name="data" required>
+                </div>
+
+                <div class="form-group">
+                    <input type="time" name="hora" required>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-light" data-action="fecharModal" data-target="modal">
+                        Cancelar
+                    </button>
+                    <button class="btn">
+                        Salvar Serviço
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="modal" id="modalExportar">
+
+        <div class="modal-card">
+
+            <h2>Exportar Cronograma</h2>
+
+            <div class="exportar-filtros">
+                <button type="button" class="btn-exportar ativo" data-periodo="hoje" data-action="selecionarExportar">
+                    <img src="/relogio-cinco.svg" th:src="@{/relogio-cinco.svg}" alt="" class="btn-icon" aria-hidden="true">
+                    Hoje
+                </button>
+
+                <button type="button" class="btn-exportar" data-periodo="semana" data-action="selecionarExportar">
+                    <img src="/semana-do-calendario.svg" th:src="@{/semana-do-calendario.svg}" alt="" class="btn-icon" aria-hidden="true">
+                    Semana
+                </button>
+
+                <button type="button" class="btn-exportar" data-periodo="mes" data-action="selecionarExportar">
+                    <img src="/linhas-de-calendario.svg" th:src="@{/linhas-de-calendario.svg}" alt="" class="btn-icon" aria-hidden="true">
+                    Mês
+                </button>
+            </div>
+
+            <div class="tipos-download">
+                <a class="btn" id="downloadPdf" th:href="@{/atividades/exportar(periodo='hoje')}">
+                    <img src="/documento.svg" th:src="@{/documento.svg}" alt="" class="btn-icon" aria-hidden="true">
+                    PDF
+                </a>
+
+                <button type="button" class="btn btn-light" data-action="fecharModal" data-target="modalExportar">
+                    Cancelar
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal" id="modalDetalhes">
+
+        <div class="modal-card">
+
+            <div class="modal-header">
+                <h2 id="detalhesCliente">Detalhes do Serviço</h2>
+                <button type="button" class="btn-fechar" data-action="fecharModal" data-target="modalDetalhes" aria-label="Fechar">×</button>
+            </div>
+
+            <div class="modal-detalhes-conteudo">
+                <div class="detalhe-item">
+                    <strong>Cliente:</strong>
+                    <span id="detalhesClienteText"></span>
+                </div>
+
+                <div class="detalhe-item">
+                    <strong>Endereço:</strong>
+                    <span id="detalhesEnderecoText"></span>
+                </div>
+
+                <div class="detalhe-item">
+                    <strong>Descrição:</strong>
+                    <span id="detalhesDescricaoText"></span>
+                </div>
+
+                <div class="detalhe-item">
+                    <strong>Data:</strong>
+                    <span id="detalhesDataText"></span>
+                </div>
+
+                <div class="detalhe-item">
+                    <strong>Hora:</strong>
+                    <span id="detalhesHoraText"></span>
+                </div>
+
+                <div class="detalhe-item destaque">
+                    <strong>Valor:</strong>
+                    <span id="detalhesValorText"></span>
+                </div>
+            </div>
+
+            <div class="modal-detalhes-acoes">
+                <form id="formExcluirDetalhes" method="post" data-confirm="Apagar esta atividade? Esta ação não pode ser desfeita.">
+                    <button type="submit" class="btn btn-danger" aria-label="Apagar">
+                        <img src="/lixeira-xmark.svg" th:src="@{/lixeira-xmark.svg}" alt="" class="btn-icon" aria-hidden="true">
+                        Apagar
+                    </button>
+                </form>
+                <button type="button" class="btn btn-light" data-action="fecharModal" data-target="modalDetalhes">
+                    Fechar
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
+</html>
